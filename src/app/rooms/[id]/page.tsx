@@ -2,9 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { formatPrice } from "@/lib/rooms";
 import { RoomPhoto } from "@/components/RoomPhoto";
-import { BookingForm } from "@/components/BookingForm";
+import { RoomBooking } from "@/components/RoomBooking";
 import { getCurrentUser } from "@/lib/auth";
 
 async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +21,13 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
   if (!room) notFound();
   const user = await getCurrentUser();
   const today = new Date().toISOString().slice(0, 10);
+
+  // Booked dates from today on (no guest details, see room_busy_dates in 001_schema.sql).
+  const { data: busy } = await supabase
+    .from("room_busy_dates")
+    .select("check_in, check_out")
+    .eq("room_id", room.id)
+    .gt("check_out", today);
   const property = room.properties as unknown as {
     name: string;
     type: string;
@@ -58,45 +64,38 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
         ))}
       </div>
 
-      <div className="mt-8 grid gap-8 md:grid-cols-[1fr_280px]">
-        <div className="flex flex-col gap-6">
-          {room.description && <p className="text-zinc-700">{room.description}</p>}
-          {room.amenities.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-lg font-semibold">Amenities</h2>
-              <ul className="grid grid-cols-2 gap-2 text-zinc-700">
-                {(room.amenities as string[]).map((a) => (
-                  <li key={a}>✓ {a}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {property?.address && (
-            <section>
-              <h2 className="mb-2 text-lg font-semibold">Location</h2>
-              <p className="text-zinc-700">
-                {property.address}, {property.city}
-              </p>
-            </section>
-          )}
-        </div>
-        <aside className="h-fit rounded-xl border border-zinc-200 p-5">
-          <p>
-            <span className="text-2xl font-bold">{formatPrice(room.price_per_night)}</span>
-            <span className="text-zinc-600"> / night</span>
-          </p>
-          <p className="mt-1 text-sm text-zinc-600">Up to {room.capacity} guests</p>
-          {room.is_active && (
-            <BookingForm
-              roomId={room.id}
-              pricePerNight={Number(room.price_per_night)}
-              capacity={room.capacity}
-              today={today}
-              loggedIn={!!user}
-            />
-          )}
-        </aside>
-      </div>
+      <RoomBooking
+        bookings={busy ?? []}
+        roomId={room.id}
+        pricePerNight={Number(room.price_per_night)}
+        capacity={room.capacity}
+        isActive={room.is_active}
+        today={today}
+        loggedIn={!!user}
+        details={
+          <>
+            {room.description && <p className="text-zinc-700">{room.description}</p>}
+            {room.amenities.length > 0 && (
+              <section>
+                <h2 className="mb-2 text-lg font-semibold">Amenities</h2>
+                <ul className="grid grid-cols-2 gap-2 text-zinc-700">
+                  {(room.amenities as string[]).map((a) => (
+                    <li key={a}>✓ {a}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {property?.address && (
+              <section>
+                <h2 className="mb-2 text-lg font-semibold">Location</h2>
+                <p className="text-zinc-700">
+                  {property.address}, {property.city}
+                </p>
+              </section>
+            )}
+          </>
+        }
+      />
     </>
   );
 }

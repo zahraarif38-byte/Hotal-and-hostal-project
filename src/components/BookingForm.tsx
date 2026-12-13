@@ -1,7 +1,7 @@
 "use client";
 // The booking box on a room's page: pick dates and guests, see the total, book.
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { createBooking } from "@/app/bookings/actions";
 import { formatPrice } from "@/lib/rooms";
 
@@ -20,16 +20,20 @@ export function BookingForm({
   capacity,
   today,
   loggedIn,
+  checkIn,
+  checkOut,
+  onDatesChange,
 }: {
   roomId: number;
   pricePerNight: number;
   capacity: number;
   today: string;
   loggedIn: boolean;
+  checkIn: string;
+  checkOut: string;
+  onDatesChange: (checkIn: string, checkOut: string) => void;
 }) {
   const [state, formAction, pending] = useActionState(createBooking, {});
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
   const nights = nightsBetween(checkIn, checkOut);
 
   if (!loggedIn) {
@@ -55,7 +59,7 @@ export function BookingForm({
             required
             min={today}
             value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
+            onChange={(e) => onDatesChange(e.target.value, checkOut > e.target.value ? checkOut : "")}
             className={input}
           />
         </label>
@@ -67,7 +71,7 @@ export function BookingForm({
             required
             min={checkIn || today}
             value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
+            onChange={(e) => onDatesChange(checkIn, e.target.value)}
             className={input}
           />
         </label>
