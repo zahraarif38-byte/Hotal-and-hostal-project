@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
 import { RoomPhoto } from "@/components/RoomPhoto";
+import { BookingForm } from "@/components/BookingForm";
+import { getCurrentUser } from "@/lib/auth";
 
 async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +20,8 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
     .single();
 
   if (!room) notFound();
+  const user = await getCurrentUser();
+  const today = new Date().toISOString().slice(0, 10);
   const property = room.properties as unknown as {
     name: string;
     type: string;
@@ -82,7 +86,15 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
             <span className="text-zinc-600"> / night</span>
           </p>
           <p className="mt-1 text-sm text-zinc-600">Up to {room.capacity} guests</p>
-          {/* The booking form goes here in the next feature. */}
+          {room.is_active && (
+            <BookingForm
+              roomId={room.id}
+              pricePerNight={Number(room.price_per_night)}
+              capacity={room.capacity}
+              today={today}
+              loggedIn={!!user}
+            />
+          )}
         </aside>
       </div>
     </>

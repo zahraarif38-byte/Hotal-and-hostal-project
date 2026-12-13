@@ -26,6 +26,11 @@ async function UserMenu() {
 
   return (
     <div className="flex items-center gap-4">
+      {user.role === "guest" && (
+        <Link href="/bookings" className="hover:underline">
+          My bookings
+        </Link>
+      )}
       {user.role === "owner" && (
         <Link href="/owner" className="hover:underline">
           My properties
