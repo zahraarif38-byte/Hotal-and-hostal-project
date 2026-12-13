@@ -142,3 +142,28 @@ export async function deleteRefundRule(ruleId: number, propertyId: number) {
   await supabase.from("refund_rules").delete().eq("id", ruleId);
   revalidatePath(`/owner/properties/${propertyId}`);
 }
+
+// ---------- Check-in and check-out ----------
+// The database (004_check_in_out.sql) refuses wrong steps, e.g. checking in
+// before the check-in date, and its message is shown to the owner.
+
+export async function setBookingStatus(
+  bookingId: number,
+  status: "checked_in" | "checked_out",
+): Promise<{ error?: string }> {
+  await requireUser(["owner", "admin"]);
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", bookingId)
+    .select("id");
+
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Booking not found, or it isn't at one of your properties." };
+
+  revalidatePath("/owner/bookings");
+  revalidatePath("/bookings");
+  return {};
+}

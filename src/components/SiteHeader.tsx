@@ -32,9 +32,14 @@ async function UserMenu() {
         </Link>
       )}
       {user.role === "owner" && (
-        <Link href="/owner" className="hover:underline">
-          My properties
-        </Link>
+        <>
+          <Link href="/owner/bookings" className="hover:underline">
+            Bookings
+          </Link>
+          <Link href="/owner" className="hover:underline">
+            My properties
+          </Link>
+        </>
       )}
       <Link href="/account" className="hover:underline">
         {user.fullName || user.email}
