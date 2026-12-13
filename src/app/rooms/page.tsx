@@ -14,6 +14,17 @@ async function RoomList() {
     .order("created_at", { ascending: false })
     .returns<RoomCardData[]>();
 
+  // Average rating per room, from the public reviews.
+  const { data: reviews } = await supabase.from("room_reviews").select("room_id, rating");
+  const ratings = new Map<number, { average: number; count: number }>();
+  for (const r of reviews ?? []) {
+    const cur = ratings.get(r.room_id) ?? { average: 0, count: 0 };
+    ratings.set(r.room_id, {
+      count: cur.count + 1,
+      average: (cur.average * cur.count + r.rating) / (cur.count + 1),
+    });
+  }
+
   if (!rooms?.length) {
     return <p className="text-zinc-600">No rooms listed yet.</p>;
   }
@@ -21,7 +32,7 @@ async function RoomList() {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {rooms.map((room) => (
-        <RoomCard key={room.id} room={room} />
+        <RoomCard key={room.id} room={room} rating={ratings.get(room.id)} />
       ))}
     </div>
   );

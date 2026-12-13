@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { CancelBookingButton } from "@/components/CancelBookingButton";
+import { ReviewForm } from "@/components/ReviewForm";
+import { Stars } from "@/components/Stars";
 import { hoursUntil, refundPercent, type RefundRule } from "@/lib/refunds";
 
 export const metadata: Metadata = { title: "My bookings · StayEasy" };
@@ -18,6 +20,7 @@ type Booking = {
   total_price: number;
   status: "confirmed" | "checked_in" | "checked_out" | "cancelled";
   refund_amount: number | null;
+  reviews: { rating: number } | { rating: number }[] | null;
   rooms: { id: number; name: string; photos: string[]; property_id: number; properties: { name: string; city: string } | null } | null;
 };
 
@@ -48,7 +51,7 @@ async function BookingList({ searchParams }: { searchParams: Promise<{ new?: str
   const { data: bookings } = await supabase
     .from("bookings")
     .select(
-      "id, check_in, check_out, guests, total_price, status, refund_amount, rooms(id, name, photos, property_id, properties(name, city))",
+      "id, check_in, check_out, guests, total_price, status, refund_amount, reviews(rating), rooms(id, name, photos, property_id, properties(name, city))",
     )
     .eq("guest_id", user.id)
     .order("check_in", { ascending: false })
@@ -120,6 +123,17 @@ async function BookingList({ searchParams }: { searchParams: Promise<{ new?: str
                   )}
                   <span className="text-zinc-400"> · #{b.id}</span>
                 </p>
+                {b.status === "checked_out" &&
+                  (() => {
+                    const review = Array.isArray(b.reviews) ? b.reviews[0] : b.reviews;
+                    return review ? (
+                      <p className="text-sm text-zinc-600">
+                        Your review: <Stars rating={review.rating} />
+                      </p>
+                    ) : (
+                      <ReviewForm bookingId={b.id} />
+                    );
+                  })()}
                 {b.status === "confirmed" && (
                   <CancelBookingButton
                     bookingId={b.id}

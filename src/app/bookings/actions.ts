@@ -71,3 +71,27 @@ export async function cancelBooking(bookingId: number): Promise<{ error?: string
   revalidatePath("/rooms", "layout");
   return { refund: Number(data) };
 }
+
+// Write a review. The database only allows it for the guest's own stay,
+// after check-out, and once per booking (see 001_schema.sql).
+export async function createReview(_prev: BookingState, formData: FormData): Promise<BookingState> {
+  await requireUser();
+  const bookingId = Number(formData.get("booking_id"));
+  const rating = Number(formData.get("rating"));
+  const comment = String(formData.get("comment") ?? "").trim().slice(0, 1000);
+
+  if (!(rating >= 1 && rating <= 5)) return { error: "Please choose 1 to 5 stars." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("reviews").insert({ booking_id: bookingId, rating, comment });
+
+  if (error) {
+    if (error.code === "23505") return { error: "You have already reviewed this stay." };
+    if (error.code === "42501") return { error: "You can review a stay only after checking out." };
+    return { error: error.message };
+  }
+
+  revalidatePath("/bookings");
+  revalidatePath("/rooms", "layout");
+  return {};
+}

@@ -19,7 +19,7 @@ export function CancelBookingButton({
 
   if (!confirming) {
     return (
-      <button onClick={() => setConfirming(true)} className="text-sm text-red-700 hover:underline">
+      <button onClick={() => setConfirming(true)} className="w-fit text-sm text-red-700 hover:underline">
         Cancel booking
       </button>
     );
