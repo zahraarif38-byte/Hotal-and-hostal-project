@@ -2,7 +2,7 @@
 
 Owners list rooms and guests book them online. Semester project 19.
 
-**Live link:** _add after first deploy_
+**Live link:** https://hotal-and-hostal-project.vercel.app
 
 **Team:** Zahra Arif, Areesha Malaika
 
@@ -31,11 +31,29 @@ Owners list rooms and guests book them online. Semester project 19.
    ```
 3. Copy `.env.example` to `.env.local` and fill in the values from
    Supabase → Project Settings → API Keys.
-4. Start the app:
+4. Set up the database (once per Supabase project): in Supabase, open
+   SQL Editor → New query, paste [`supabase/migrations/001_schema.sql`](supabase/migrations/001_schema.sql)
+   and click Run.
+5. Start the app:
    ```bash
    npm run dev
    ```
-5. Open http://localhost:3000. The home page says whether the database is connected.
+6. Open http://localhost:3000. The home page says whether the database is connected.
+
+## Database
+
+| Table | What it holds |
+|-------|---------------|
+| `profiles` | Each user's name and role (guest, owner, admin) |
+| `properties` | Hotels and hostels, each with an owner |
+| `rooms` | Rooms with price, amenities and photos |
+| `refund_rules` | How much is refunded when a guest cancels, by hours before check-in |
+| `bookings` | Stays; overlapping bookings for one room are blocked by the `no_double_booking` rule |
+| `reviews` | One review per stay, only after check-out |
+
+To see the double-booking rule work, run
+[`supabase/tests/double_booking_test.sql`](supabase/tests/double_booking_test.sql)
+in the SQL Editor. It cleans up after itself.
 
 ## Test logins
 
