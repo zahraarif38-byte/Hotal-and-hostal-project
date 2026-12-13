@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AMENITIES } from "@/lib/rooms";
+import { DEFAULT_REFUND_RULES } from "@/lib/refunds";
 
 export type FormState = { error?: string };
 
@@ -29,6 +30,11 @@ export async function createProperty(_prev: FormState, formData: FormData): Prom
     .single();
 
   if (error) return { error: error.message };
+
+  // Start every property with a standard refund policy; the owner can change it.
+  await supabase
+    .from("refund_rules")
+    .insert(DEFAULT_REFUND_RULES.map((r) => ({ ...r, property_id: data.id })));
 
   revalidatePath("/owner");
   redirect(`/owner/properties/${data.id}`);
@@ -103,4 +109,36 @@ export async function deleteRoom(roomId: number, propertyId: number) {
 
   revalidatePath(`/owner/properties/${propertyId}`);
   revalidatePath("/rooms");
+}
+
+// ---------- Refund rules ----------
+
+export async function addRefundRule(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser(["owner"]);
+  const propertyId = Number(formData.get("property_id"));
+  const days = Number(formData.get("days_before"));
+  const percent = Number(formData.get("refund_percent"));
+
+  if (!(days >= 0) || !Number.isInteger(days)) return { error: "Days must be a whole number, 0 or more." };
+  if (!(percent >= 0 && percent <= 100)) return { error: "Refund must be between 0 and 100%." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("refund_rules")
+    .insert({ property_id: propertyId, min_hours_before: days * 24, refund_percent: percent });
+
+  if (error) {
+    if (error.code === "23505") return { error: "There is already a rule for that many days. Delete it first." };
+    return { error: error.message };
+  }
+
+  revalidatePath(`/owner/properties/${propertyId}`);
+  return {};
+}
+
+export async function deleteRefundRule(ruleId: number, propertyId: number) {
+  await requireUser(["owner"]);
+  const supabase = await createClient();
+  await supabase.from("refund_rules").delete().eq("id", ruleId);
+  revalidatePath(`/owner/properties/${propertyId}`);
 }

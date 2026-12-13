@@ -57,3 +57,17 @@ export async function createBooking(_prev: BookingState, formData: FormData): Pr
   revalidatePath("/bookings");
   redirect(`/bookings?new=${booking.id}`);
 }
+
+// Cancel a booking. The database function cancel_booking() checks it's the
+// guest's own booking, applies the property's refund rules and saves the refund.
+export async function cancelBooking(bookingId: number): Promise<{ error?: string; refund?: number }> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("cancel_booking", { p_booking_id: bookingId });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/bookings");
+  revalidatePath("/rooms", "layout");
+  return { refund: Number(data) };
+}

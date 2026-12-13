@@ -1,7 +1,7 @@
 "use client";
 // Forms owners use to add a property and add rooms.
 import { useActionState, useRef, useState } from "react";
-import { createProperty, createRoom, type FormState } from "@/app/owner/actions";
+import { addRefundRule, createProperty, createRoom, type FormState } from "@/app/owner/actions";
 import { createClient } from "@/lib/supabase/client";
 import { AMENITIES } from "@/lib/rooms";
 
@@ -145,6 +145,40 @@ export function RoomForm({ propertyId, ownerId }: { propertyId: number; ownerId:
       <button disabled={pending} className={buttonClass}>
         {pending ? "Saving room..." : "Add room"}
       </button>
+    </form>
+  );
+}
+
+export function RefundRuleForm({ propertyId }: { propertyId: number }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState(async (prev: FormState, fd: FormData) => {
+    const result = await addRefundRule(prev, fd);
+    if (!result.error) formRef.current?.reset();
+    return result;
+  }, {});
+
+  return (
+    <form ref={formRef} action={formAction} className="flex flex-col gap-3">
+      <input type="hidden" name="property_id" value={propertyId} />
+      <div className="flex flex-wrap items-end gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">Cancelled at least</span>
+          <span className="flex items-center gap-2">
+            <input name="days_before" type="number" min="0" step="1" required className={`${inputClass} w-20`} />
+            days before check-in
+          </span>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">Refund</span>
+          <span className="flex items-center gap-2">
+            <input name="refund_percent" type="number" min="0" max="100" required className={`${inputClass} w-20`} />%
+          </span>
+        </label>
+        <button disabled={pending} className={buttonClass}>
+          {pending ? "Adding..." : "Add rule"}
+        </button>
+      </div>
+      <ErrorMessage error={state.error} />
     </form>
   );
 }

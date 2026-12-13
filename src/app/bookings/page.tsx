@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
 import { RoomPhoto } from "@/components/RoomPhoto";
+import { CancelBookingButton } from "@/components/CancelBookingButton";
+import { hoursUntil, refundPercent, type RefundRule } from "@/lib/refunds";
 
 export const metadata: Metadata = { title: "My bookings · StayEasy" };
 
@@ -16,7 +18,7 @@ type Booking = {
   total_price: number;
   status: "confirmed" | "checked_in" | "checked_out" | "cancelled";
   refund_amount: number | null;
-  rooms: { id: number; name: string; photos: string[]; properties: { name: string; city: string } | null } | null;
+  rooms: { id: number; name: string; photos: string[]; property_id: number; properties: { name: string; city: string } | null } | null;
 };
 
 const statusStyle: Record<Booking["status"], string> = {
@@ -46,11 +48,24 @@ async function BookingList({ searchParams }: { searchParams: Promise<{ new?: str
   const { data: bookings } = await supabase
     .from("bookings")
     .select(
-      "id, check_in, check_out, guests, total_price, status, refund_amount, rooms(id, name, photos, properties(name, city))",
+      "id, check_in, check_out, guests, total_price, status, refund_amount, rooms(id, name, photos, property_id, properties(name, city))",
     )
     .eq("guest_id", user.id)
     .order("check_in", { ascending: false })
     .returns<Booking[]>();
+
+  // Refund rules for the properties these bookings are at, to preview refunds.
+  const propertyIds = [...new Set((bookings ?? []).map((b) => b.rooms?.property_id))];
+  const { data: rules } = await supabase
+    .from("refund_rules")
+    .select("property_id, min_hours_before, refund_percent")
+    .in("property_id", propertyIds.length ? propertyIds : [0]);
+
+  function refundPreview(b: Booking) {
+    const own = (rules ?? []).filter((r) => r.property_id === b.rooms?.property_id) as RefundRule[];
+    const percent = refundPercent(own, hoursUntil(b.check_in));
+    return { percent, amount: Math.round(Number(b.total_price) * percent) / 100 };
+  }
 
   return (
     <>
@@ -105,6 +120,13 @@ async function BookingList({ searchParams }: { searchParams: Promise<{ new?: str
                   )}
                   <span className="text-zinc-400"> · #{b.id}</span>
                 </p>
+                {b.status === "confirmed" && (
+                  <CancelBookingButton
+                    bookingId={b.id}
+                    refundAmount={refundPreview(b).amount}
+                    refundPercent={refundPreview(b).percent}
+                  />
+                )}
               </div>
             </li>
           ))}

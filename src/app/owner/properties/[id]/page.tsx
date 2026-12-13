@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
-import { RoomForm } from "@/components/OwnerForms";
+import { RefundRuleForm, RoomForm } from "@/components/OwnerForms";
+import { describeHours } from "@/lib/refunds";
 import { RoomPhoto } from "@/components/RoomPhoto";
-import { deleteRoom, setRoomActive } from "@/app/owner/actions";
+import { deleteRefundRule, deleteRoom, setRoomActive } from "@/app/owner/actions";
 
 async function PropertyManager({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +27,12 @@ async function PropertyManager({ params }: { params: Promise<{ id: string }> }) 
     .select("id, name, price_per_night, capacity, amenities, photos, is_active")
     .eq("property_id", property.id)
     .order("created_at");
+
+  const { data: rules } = await supabase
+    .from("refund_rules")
+    .select("id, min_hours_before, refund_percent")
+    .eq("property_id", property.id)
+    .order("min_hours_before", { ascending: false });
 
   return (
     <>
@@ -77,6 +84,31 @@ async function PropertyManager({ params }: { params: Promise<{ id: string }> }) 
           </li>
         ))}
       </ul>
+
+      <section className="mt-10 rounded-xl border border-zinc-200 p-6">
+        <h2 className="mb-1 text-xl font-semibold">Cancellation policy</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          How much guests get back when they cancel. The best rule they still qualify for is used;
+          if none applies, there is no refund.
+        </p>
+        {rules?.length ? (
+          <ul className="mb-4 flex flex-col gap-2">
+            {rules.map((r) => (
+              <li key={r.id} className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2 text-sm">
+                <span>
+                  Cancel {describeHours(r.min_hours_before)}: <strong>{r.refund_percent}% refund</strong>
+                </span>
+                <form action={deleteRefundRule.bind(null, r.id, property.id)}>
+                  <button className="text-red-700 hover:underline">Delete</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-4 text-sm text-amber-800">No rules: guests get no refund if they cancel.</p>
+        )}
+        <RefundRuleForm propertyId={property.id} />
+      </section>
 
       <section className="mt-10 rounded-xl border border-zinc-200 p-6">
         <h2 className="mb-4 text-xl font-semibold">Add a room</h2>

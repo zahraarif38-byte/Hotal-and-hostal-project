@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { RoomBooking } from "@/components/RoomBooking";
+import { describePolicy } from "@/lib/refunds";
 import { getCurrentUser } from "@/lib/auth";
 
 async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +14,7 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
   const { data: room } = await supabase
     .from("rooms")
     .select(
-      "id, name, description, price_per_night, capacity, amenities, photos, is_active, properties(name, type, city, address, description)",
+      "id, name, description, price_per_night, capacity, amenities, photos, is_active, property_id, properties(name, type, city, address, description)",
     )
     .eq("id", Number(id))
     .single();
@@ -28,6 +29,11 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
     .select("check_in, check_out")
     .eq("room_id", room.id)
     .gt("check_out", today);
+
+  const { data: rules } = await supabase
+    .from("refund_rules")
+    .select("min_hours_before, refund_percent")
+    .eq("property_id", room.property_id);
   const property = room.properties as unknown as {
     name: string;
     type: string;
@@ -93,6 +99,14 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               </section>
             )}
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Cancellation policy</h2>
+              <ul className="list-inside list-disc text-zinc-700">
+                {describePolicy(rules ?? []).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
           </>
         }
       />
