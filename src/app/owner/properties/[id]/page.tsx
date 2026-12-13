@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { formatPrice } from "@/lib/rooms";
+import { RoomForm } from "@/components/OwnerForms";
+import { RoomPhoto } from "@/components/RoomPhoto";
+import { deleteRoom, setRoomActive } from "@/app/owner/actions";
+
+async function PropertyManager({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const owner = await requireUser(["owner"]);
+  const supabase = await createClient();
+
+  const { data: property } = await supabase
+    .from("properties")
+    .select("id, name, type, city, address, description, owner_id")
+    .eq("id", Number(id))
+    .single();
+
+  if (!property || property.owner_id !== owner.id) notFound();
+
+  const { data: rooms } = await supabase
+    .from("rooms")
+    .select("id, name, price_per_night, capacity, amenities, photos, is_active")
+    .eq("property_id", property.id)
+    .order("created_at");
+
+  return (
+    <>
+      <Link href="/owner" className="text-sm text-zinc-600 hover:underline">
+        ← My properties
+      </Link>
+      <h1 className="mt-2 text-3xl font-bold">{property.name}</h1>
+      <p className="capitalize text-zinc-600">
+        {property.type} · {property.city}
+        {property.address && <span className="normal-case"> · {property.address}</span>}
+      </p>
+      {property.description && <p className="mt-3 text-zinc-700">{property.description}</p>}
+
+      <h2 className="mb-3 mt-10 text-xl font-semibold">Rooms</h2>
+      {!rooms?.length && <p className="text-zinc-600">No rooms yet. Add one below.</p>}
+      <ul className="flex flex-col gap-3">
+        {rooms?.map((room) => (
+          <li key={room.id} className="flex gap-4 rounded-xl border border-zinc-200 p-3">
+            <RoomPhoto path={room.photos[0]} alt={room.name} className="h-24 w-32 shrink-0 rounded-lg" />
+            <div className="flex flex-1 flex-col gap-1">
+              <div className="flex items-start justify-between gap-2">
+                <Link href={`/rooms/${room.id}`} className="font-semibold hover:underline">
+                  {room.name}
+                </Link>
+                {!room.is_active && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                    Hidden from guests
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-zinc-600">
+                {formatPrice(room.price_per_night)} / night · up to {room.capacity} guests ·{" "}
+                {room.photos.length} photos
+              </p>
+              {room.amenities.length > 0 && (
+                <p className="text-sm text-zinc-500">{room.amenities.join(", ")}</p>
+              )}
+              <div className="mt-1 flex gap-4 text-sm">
+                <form action={setRoomActive.bind(null, room.id, property.id, !room.is_active)}>
+                  <button className="text-zinc-700 hover:underline">
+                    {room.is_active ? "Hide" : "Show to guests"}
+                  </button>
+                </form>
+                <form action={deleteRoom.bind(null, room.id, property.id)}>
+                  <button className="text-red-700 hover:underline">Delete</button>
+                </form>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <section className="mt-10 rounded-xl border border-zinc-200 p-6">
+        <h2 className="mb-4 text-xl font-semibold">Add a room</h2>
+        <RoomForm propertyId={property.id} ownerId={owner.id} />
+      </section>
+    </>
+  );
+}
+
+export default function PropertyPage({ params }: PageProps<"/owner/properties/[id]">) {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <Suspense fallback={<p className="text-zinc-500">Loading...</p>}>
+        <PropertyManager params={params} />
+      </Suspense>
+    </main>
+  );
+}

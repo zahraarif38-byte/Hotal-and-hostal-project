@@ -26,6 +26,11 @@ async function UserMenu() {
 
   return (
     <div className="flex items-center gap-4">
+      {user.role === "owner" && (
+        <Link href="/owner" className="hover:underline">
+          My properties
+        </Link>
+      )}
       <Link href="/account" className="hover:underline">
         {user.fullName || user.email}
         <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs capitalize text-zinc-700">
@@ -43,9 +48,14 @@ export function SiteHeader() {
   return (
     <header className="border-b border-zinc-200">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <Link href="/" className="text-lg font-bold">
-          StayEasy
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link href="/" className="text-lg font-bold">
+            StayEasy
+          </Link>
+          <Link href="/rooms" className="hover:underline">
+            Rooms
+          </Link>
+        </div>
         <Suspense fallback={<div className="h-8" />}>
           <UserMenu />
         </Suspense>

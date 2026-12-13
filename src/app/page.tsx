@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 
 async function checkDatabase() {
   await connection(); // check on every visit, not once at build time
@@ -26,7 +27,7 @@ async function checkDatabase() {
 async function DatabaseStatus() {
   const db = await checkDatabase();
   return (
-    <p className={db.ok ? "text-green-700" : "text-red-700"}>
+    <p className={`text-sm ${db.ok ? "text-green-700" : "text-red-700"}`}>
       Database: {db.message}
     </p>
   );
@@ -39,6 +40,12 @@ export default function Home() {
       <p className="text-lg text-zinc-600">
         Owners list rooms. Guests book them online.
       </p>
+      <Link
+        href="/rooms"
+        className="w-fit rounded-lg bg-zinc-900 px-5 py-3 font-medium text-white hover:bg-zinc-700"
+      >
+        Browse rooms
+      </Link>
       <Suspense fallback={<p className="text-zinc-500">Database: checking...</p>}>
         <DatabaseStatus />
       </Suspense>
