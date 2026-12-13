@@ -32,8 +32,9 @@ Owners list rooms and guests book them online. Semester project 19.
 3. Copy `.env.example` to `.env.local` and fill in the values from
    Supabase → Project Settings → API Keys.
 4. Set up the database (once per Supabase project): in Supabase, open
-   SQL Editor → New query, paste [`supabase/migrations/001_schema.sql`](supabase/migrations/001_schema.sql)
-   and click Run.
+   SQL Editor → New query, and run each file in
+   [`supabase/migrations/`](supabase/migrations/) in number order
+   (`001_schema.sql`, then `002_grants.sql`, and so on).
 5. Start the app:
    ```bash
    npm run dev
