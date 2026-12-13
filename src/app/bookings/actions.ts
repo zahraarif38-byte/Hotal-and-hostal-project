@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { todayInPakistan } from "@/lib/dates";
 
 export type BookingState = { error?: string };
 
@@ -22,7 +23,7 @@ export async function createBooking(_prev: BookingState, formData: FormData): Pr
   const guests = Number(formData.get("guests") || 1);
 
   if (!DATE.test(checkIn) || !DATE.test(checkOut)) return { error: "Please choose both dates." };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInPakistan();
   if (checkIn < today) return { error: "Check-in can't be in the past." };
   if (checkOut <= checkIn) return { error: "Check-out must be after check-in." };
 

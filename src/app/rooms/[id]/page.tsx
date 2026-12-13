@@ -6,6 +6,7 @@ import { RoomPhoto } from "@/components/RoomPhoto";
 import { RoomBooking } from "@/components/RoomBooking";
 import { describePolicy } from "@/lib/refunds";
 import { Stars } from "@/components/Stars";
+import { TIME_ZONE, todayInPakistan } from "@/lib/dates";
 import { getCurrentUser } from "@/lib/auth";
 
 async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +23,7 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
 
   if (!room) notFound();
   const user = await getCurrentUser();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInPakistan();
 
   // Booked dates from today on (no guest details, see room_busy_dates in 001_schema.sql).
   const { data: busy } = await supabase
@@ -142,6 +143,7 @@ async function RoomDetails({ params }: { params: Promise<{ id: string }> }) {
                           {new Date(r.created_at).toLocaleDateString("en-GB", {
                             month: "long",
                             year: "numeric",
+                            timeZone: TIME_ZONE,
                           })}
                         </span>
                       </p>

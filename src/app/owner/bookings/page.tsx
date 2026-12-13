@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
 import { StatusButton } from "@/components/StatusButton";
+import { TIME_ZONE, todayInPakistan } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Bookings · StayEasy" };
 
@@ -36,6 +37,7 @@ function formatTime(t: string) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: TIME_ZONE,
   });
 }
 
@@ -79,7 +81,7 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
 async function OwnerBookings() {
   await requireUser(["owner"]);
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInPakistan();
 
   // The database's security rules only return bookings at this owner's properties.
   const { data } = await supabase

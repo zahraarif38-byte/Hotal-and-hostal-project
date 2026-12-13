@@ -10,9 +10,9 @@ export const DEFAULT_REFUND_RULES = [
   { min_hours_before: 24, refund_percent: 50 },
 ];
 
-// Hours left until check-in (check-in counted from midnight UTC, like the database).
+// Hours left until check-in (check-in counted from midnight Pakistan time, like the database).
 export function hoursUntil(checkIn: string, now = Date.now()) {
-  return (Date.parse(checkIn + "T00:00:00Z") - now) / 3_600_000;
+  return (Date.parse(checkIn + "T00:00:00+05:00") - now) / 3_600_000;
 }
 
 // The best rule the guest still qualifies for, or 0% if none.

@@ -32,10 +32,11 @@ const statusStyle: Record<Booking["status"], string> = {
 };
 
 function formatDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString("en-GB", {
+  return new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC", // a plain date: show it exactly as stored
   });
 }
 

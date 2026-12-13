@@ -5,6 +5,7 @@ import { requireUser, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/rooms";
 import { Stars } from "@/components/Stars";
+import { TIME_ZONE } from "@/lib/dates";
 import { DeleteReviewButton, RoleSelect, RoomVisibilityButton } from "@/components/AdminControls";
 
 export const metadata: Metadata = { title: "Admin dashboard · StayEasy" };
@@ -28,12 +29,14 @@ const statusStyle: Record<Booking["status"], string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
+// Plain dates ("2026-12-20") are shown as stored; moments in time in Pakistan time.
 function shortDate(d: string) {
-  return new Date(d.length === 10 ? d + "T00:00:00Z" : d).toLocaleDateString("en-GB", {
+  const plain = d.length === 10;
+  return new Date(plain ? d + "T00:00:00Z" : d).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: plain ? "UTC" : TIME_ZONE,
   });
 }
 
