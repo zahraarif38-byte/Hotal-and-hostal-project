@@ -60,6 +60,10 @@ in the SQL Editor. It cleans up after itself.
 
 | Role  | Email | Password |
 |-------|-------|----------|
-| Admin | _tbd_ | _tbd_    |
-| Owner | _tbd_ | _tbd_    |
-| Guest | _tbd_ | _tbd_    |
+| Admin | admin@example.com | AdminDemo#2026 |
+| Owner | owner@example.com | OwnerDemo#2026 |
+| Guest | guest@example.com | GuestDemo#2026 |
+
+These are created by [`supabase/seed/test_users.sql`](supabase/seed/test_users.sql)
+(run it in the SQL Editor; safe to run again). New users can also sign up at
+`/signup` as a guest or an owner. Admins can only be made in the database.

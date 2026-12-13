@@ -1,9 +1,13 @@
 // Supabase client for server code: Server Components, Server Actions, Route Handlers.
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  // Supabase reads the clock to check login expiry; tell Next.js to do this
+  // at request time, not while building the page.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
