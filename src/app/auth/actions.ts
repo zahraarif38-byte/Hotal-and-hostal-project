@@ -38,7 +38,7 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
   const password = String(formData.get("password") ?? "");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return {
@@ -49,7 +49,14 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
     };
   }
 
-  redirect("/account");
+  // Send each role to the page they use most.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .single();
+  const home = { admin: "/admin", owner: "/owner", guest: "/rooms" } as const;
+  redirect(home[(profile?.role ?? "guest") as keyof typeof home]);
 }
 
 export async function logOut() {
